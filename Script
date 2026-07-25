@@ -1,0 +1,294 @@
+-- ===== سكربت ESP المتقدم لـ MM2 =====
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+
+-- ===== إعدادات =====
+local ESPEnabled = true
+local ShowNames = true
+local ShowDeadMarkers = true
+local DeadPositions = {}
+
+-- ===== دالة مسح الـ Highlights =====
+local function ClearHighlights()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player.Character then
+            for _, obj in pairs(player.Character:GetChildren()) do
+                if obj:IsA("Highlight") then obj:Destroy() end
+                if obj:IsA("BillboardGui") then obj:Destroy() end
+            end
+        end
+    end
+end
+
+-- ===== دالة تحديث ESP =====
+local function UpdateESP()
+    if not ESPEnabled then
+        ClearHighlights()
+        return
+    end
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player == LocalPlayer then continue end
+        if not player.Character then continue end
+        
+        local humanoid = player.Character:FindFirstChild("Humanoid")
+        if not humanoid or humanoid.Health <= 0 then continue end
+        
+        -- امسح القديم
+        for _, obj in pairs(player.Character:GetChildren()) do
+            if obj:IsA("Highlight") then obj:Destroy()
+            elseif obj:IsA("BillboardGui") then obj:Destroy() end
+        end
+        
+        -- الكشف عن الأسلحة
+        local hasKnife = false
+        local hasGun = false
+        
+        local function CheckTools(container)
+            for _, tool in pairs(container:GetChildren()) do
+                if tool:IsA("Tool") then
+                    local name = tool.Name:lower()
+                    if name:find("knife") or name:find("dagger") or name:find("blade") or name:find("sword") then
+                        hasKnife = true
+                    elseif name:find("gun") or name:find("pistol") or name:find("revolver") or name:find("shotgun") then
+                        hasGun = true
+                    end
+                end
+            end
+        end
+        
+        CheckTools(player.Character)
+        if player:FindFirstChild("Backpack") then
+            CheckTools(player.Backpack)
+        end
+        
+        -- تطبيق الألوان
+        local highlight = Instance.new("Highlight")
+        highlight.Parent = player.Character
+        highlight.FillTransparency = 0.3
+        
+        if hasKnife then
+            highlight.FillColor = Color3.new(1, 0, 0) -- أحمر (مجرم)
+            highlight.OutlineColor = Color3.new(1, 0, 0)
+        elseif hasGun then
+            highlight.FillColor = Color3.new(0, 0, 1) -- أزرق (شريف)
+            highlight.OutlineColor = Color3.new(0, 0, 1)
+        else
+            highlight.FillColor = Color3.new(0, 1, 0) -- أخضر (عادي)
+            highlight.OutlineColor = Color3.new(0, 0.5, 0)
+            highlight.FillTransparency = 0.2
+        end
+        
+        -- عرض الأسماء
+        if ShowNames then
+            local head = player.Character:FindFirstChild("Head")
+            if head then
+                local billboard = Instance.new("BillboardGui")
+                billboard.Parent = head
+                billboard.Size = UDim2.new(0, 200, 0, 40)
+                billboard.Adornee = head
+                billboard.AlwaysOnTop = true
+                billboard.StudsOffset = Vector3.new(0, 2, 0)
+                
+                local label = Instance.new("TextLabel")
+                label.Parent = billboard
+                label.Size = UDim2.new(1, 0, 1, 0)
+                label.BackgroundTransparency = 1
+                label.Text = player.Name
+                label.TextColor3 = Color3.new(1, 1, 1)
+                label.TextStrokeColor3 = Color3.new(0, 0, 0)
+                label.TextStrokeTransparency = 0.2
+                label.Font = Enum.Font.GothamBold
+                label.TextScaled = true
+            end
+        end
+    end
+end
+
+-- ===== مراقبة موت الشريف =====
+local function CheckSheriffDeath()
+    if not ShowDeadMarkers then return end
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player == LocalPlayer then continue end
+        if not player.Character then continue end
+        
+        local humanoid = player.Character:FindFirstChild("Humanoid")
+        if not humanoid then continue end
+        
+        if humanoid.Health <= 0 then
+            local hasGun = false
+            if player:FindFirstChild("Backpack") then
+                for _, tool in pairs(player.Backpack:GetChildren()) do
+                    if tool:IsA("Tool") then
+                        local name = tool.Name:lower()
+                        if name:find("gun") or name:find("pistol") or name:find("revolver") then
+                            hasGun = true
+                            break
+                        end
+                    end
+                end
+            end
+            
+            if hasGun then
+                local root = player.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    -- علامة بنفسجية
+                    local part = Instance.new("Part")
+                    part.Parent = workspace
+                    part.Size = Vector3.new(3, 0.5, 3)
+                    part.Position = root.Position
+                    part.Anchored = true
+                    part.CanCollide = false
+                    part.Material = Enum.Material.Neon
+                    part.Color = Color3.new(0.5, 0, 0.5)
+                    part.Transparency = 0.3
+                    
+                    -- شعلة
+                    local attachment = Instance.new("Attachment")
+                    attachment.Parent = part
+                    
+                    local fire = Instance.new("Fire")
+                    fire.Parent = attachment
+                    fire.Size = 5
+                    fire.Heat = 3
+                    fire.Color = Color3.new(0.5, 0, 0.5)
+                    
+                    Debris:AddItem(part, 5)
+                end
+            end
+        end
+    end
+end
+
+-- ===== واجهة النجمة (القائمة) =====
+local function CreateMenu()
+    local gui = Instance.new("ScreenGui")
+    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    gui.Name = "ESPMenu"
+    gui.ResetOnSpawn = false
+    
+    -- زر النجمة
+    local star = Instance.new("ImageButton")
+    star.Parent = gui
+    star.Position = UDim2.new(0.02, 0, 0.08, 0)
+    star.Size = UDim2.new(0, 45, 0, 45)
+    star.BackgroundTransparency = 1
+    star.Image = "rbxassetid://6031090949"
+    star.ImageColor3 = Color3.new(1, 0.8, 0)
+    
+    -- القائمة
+    local frame = Instance.new("Frame")
+    frame.Parent = gui
+    frame.Position = UDim2.new(0.02, 0, 0.18, 0)
+    frame.Size = UDim2.new(0, 180, 0, 140)
+    frame.BackgroundColor3 = Color3.new(0.1, 0.1, 0.15)
+    frame.BackgroundTransparency = 0.15
+    frame.BorderSizePixel = 0
+    frame.Visible = false
+    frame.Active = true
+    frame.Draggable = true
+    
+    local corner = Instance.new("UICorner")
+    corner.Parent = frame
+    corner.CornerRadius = UDim.new(0, 8)
+    
+    -- عنوان
+    local title = Instance.new("TextLabel")
+    title.Parent = frame
+    title.Size = UDim2.new(1, 0, 0, 30)
+    title.BackgroundTransparency = 1
+    title.Text = "⭐ ESP"
+    title.TextColor3 = Color3.new(1, 0.8, 0)
+    title.Font = Enum.Font.GothamBold
+    title.TextScaled = true
+    
+    -- زر تشغيل/إيقاف ESP
+    local btnESP = Instance.new("TextButton")
+    btnESP.Parent = frame
+    btnESP.Size = UDim2.new(0.9, 0, 0, 30)
+    btnESP.Position = UDim2.new(0.05, 0, 0.28, 0)
+    btnESP.BackgroundColor3 = Color3.new(0.2, 0.2, 0.3)
+    btnESP.Text = "✅ ESP: ON"
+    btnESP.TextColor3 = Color3.new(1, 1, 1)
+    btnESP.Font = Enum.Font.GothamMedium
+    btnESP.TextScaled = true
+    btnESP.BorderSizePixel = 0
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.Parent = btnESP
+    btnCorner.CornerRadius = UDim.new(0, 4)
+    
+    -- زر إظهار/إخفاء الأسماء
+    local btnNames = Instance.new("TextButton")
+    btnNames.Parent = frame
+    btnNames.Size = UDim2.new(0.9, 0, 0, 30)
+    btnNames.Position = UDim2.new(0.05, 0, 0.5, 0)
+    btnNames.BackgroundColor3 = Color3.new(0.2, 0.2, 0.3)
+    btnNames.Text = "📛 Names: ON"
+    btnNames.TextColor3 = Color3.new(1, 1, 1)
+    btnNames.Font = Enum.Font.GothamMedium
+    btnNames.TextScaled = true
+    btnNames.BorderSizePixel = 0
+    
+    local namesCorner = Instance.new("UICorner")
+    namesCorner.Parent = btnNames
+    namesCorner.CornerRadius = UDim.new(0, 4)
+    
+    -- زر علامات الموت
+    local btnDead = Instance.new("TextButton")
+    btnDead.Parent = frame
+    btnDead.Size = UDim2.new(0.9, 0, 0, 30)
+    btnDead.Position = UDim2.new(0.05, 0, 0.72, 0)
+    btnDead.BackgroundColor3 = Color3.new(0.2, 0.2, 0.3)
+    btnDead.Text = "💀 Death: ON"
+    btnDead.TextColor3 = Color3.new(1, 1, 1)
+    btnDead.Font = Enum.Font.GothamMedium
+    btnDead.TextScaled = true
+    btnDead.BorderSizePixel = 0
+    
+    local deadCorner = Instance.new("UICorner")
+    deadCorner.Parent = btnDead
+    deadCorner.CornerRadius = UDim.new(0, 4)
+    
+    -- أحداث الأزرار
+    star.MouseButton1Click:Connect(function()
+        frame.Visible = not frame.Visible
+    end)
+    
+    btnESP.MouseButton1Click:Connect(function()
+        ESPEnabled = not ESPEnabled
+        btnESP.Text = ESPEnabled and "✅ ESP: ON" or "❌ ESP: OFF"
+        UpdateESP()
+    end)
+    
+    btnNames.MouseButton1Click:Connect(function()
+        ShowNames = not ShowNames
+        btnNames.Text = ShowNames and "📛 Names: ON" or "📛 Names: OFF"
+        UpdateESP()
+    end)
+    
+    btnDead.MouseButton1Click:Connect(function()
+        ShowDeadMarkers = not ShowDeadMarkers
+        btnDead.Text = ShowDeadMarkers and "💀 Death: ON" or "💀 Death: OFF"
+    end)
+end
+
+-- ===== تشغيل السكربت =====
+print("⭐ ESP Loading...")
+task.wait(1)
+
+CreateMenu()
+UpdateESP()
+
+-- تحديث دوري
+task.spawn(function()
+    while task.wait(2) do
+        UpdateESP()
+        CheckSheriffDeath()
+    end
+end)
+
+print("✅ ESP Loaded Successfully! Click ⭐ for menu.")
