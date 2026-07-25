@@ -1,0 +1,79 @@
+-- سكربت تجميد وهمي (خفيف جداً)
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+
+local function CreateFakeTrade()
+    local gui = Instance.new("ScreenGui")
+    gui.Parent = LP:WaitForChild("PlayerGui")
+    
+    local frame = Instance.new("Frame")
+    frame.Parent = gui
+    frame.Size = UDim2.new(0, 300, 0, 200)
+    frame.Position = UDim2.new(0.5, -150, 0.5, -100)
+    frame.BackgroundColor3 = Color3.new(0.1, 0.1, 0.2)
+    frame.BackgroundTransparency = 0.2
+    
+    local corner = Instance.new("UICorner")
+    corner.Parent = frame
+    corner.CornerRadius = UDim.new(0, 10)
+    
+    local title = Instance.new("TextLabel")
+    title.Parent = frame
+    title.Size = UDim2.new(1, 0, 0, 40)
+    title.BackgroundTransparency = 1
+    title.Text = "🔄 تداول متجمد"
+    title.TextColor3 = Color3.new(1, 1, 1)
+    title.Font = Enum.Font.GothamBold
+    title.TextScaled = true
+    
+    local status = Instance.new("TextLabel")
+    status.Parent = frame
+    status.Position = UDim2.new(0, 0, 0.3, 0)
+    status.Size = UDim2.new(1, 0, 0, 50)
+    status.BackgroundTransparency = 1
+    status.Text = "⏳ في انتظار الطرف الآخر..."
+    status.TextColor3 = Color3.new(1, 1, 0.5)
+    status.Font = Enum.Font.GothamMedium
+    status.TextScaled = true
+    
+    local confirmBtn = Instance.new("TextButton")
+    confirmBtn.Parent = frame
+    confirmBtn.Position = UDim2.new(0.1, 0, 0.7, 0)
+    confirmBtn.Size = UDim2.new(0.35, 0, 0, 40)
+    confirmBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)
+    confirmBtn.Text = "✅ تأكيد"
+    confirmBtn.TextColor3 = Color3.new(1, 1, 1)
+    confirmBtn.Font = Enum.Font.GothamBold
+    confirmBtn.TextScaled = true
+    
+    local cancelBtn = Instance.new("TextButton")
+    cancelBtn.Parent = frame
+    cancelBtn.Position = UDim2.new(0.55, 0, 0.7, 0)
+    cancelBtn.Size = UDim2.new(0.35, 0, 0, 40)
+    cancelBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)
+    cancelBtn.Text = "❌ إلغاء"
+    cancelBtn.TextColor3 = Color3.new(1, 1, 1)
+    cancelBtn.Font = Enum.Font.GothamBold
+    cancelBtn.TextScaled = true
+    
+    local confirmed = false
+    confirmBtn.MouseButton1Click:Connect(function()
+        if not confirmed then
+            confirmed = true
+            confirmBtn.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
+            confirmBtn.Text = "⏳ تم"
+            status.Text = "✅ أنت أكدت، في انتظار الطرف الآخر..."
+            status.TextColor3 = Color3.new(0.5, 1, 0.5)
+            print("✅ تم تأكيد التداول (محلياً)")
+        end
+    end)
+    
+    cancelBtn.MouseButton1Click:Connect(function()
+        gui:Destroy()
+        print("❌ تم إلغاء التداول")
+    end)
+end
+
+-- استخدم الأمر ده عشان تفتح الواجهة
+_G.OpenTrade = CreateFakeTrade
+print("🔄 استخدم _G.OpenTrade() عشان تفتح واجهة التجميد")
